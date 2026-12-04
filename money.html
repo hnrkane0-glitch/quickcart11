@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Money Hub — QuickCart</title>
+<meta name="theme-color" content="#000000">
+<script src="qc-db.js"></script>
+<style>
+:root{--bg:#f6f6f6;--card:#fff;--ink:#111;--mut:#6b6b6b;--line:#e6e6e6;--ok:#0a7d33;--bad:#c62828;--warn:#9a6700;--acc:#111;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--card:#151515;--ink:#f2f2f2;--mut:#a0a0a0;--line:#2a2a2a;--ok:#4cc27a;--bad:#ff7a7a;--warn:#e0b04a;--acc:#fff;--on:#000}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px 70px}
+header{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+header h1{font-size:22px;margin:0;letter-spacing:-.02em;flex:1}
+.back{background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit;min-height:40px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:3}
+.tab{flex:1;min-width:110px;padding:11px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font:inherit;font-weight:600;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat small{color:var(--mut);display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.stat b{font-size:22px;letter-spacing:-.02em;display:block;margin-top:2px}
+.up{color:var(--ok)}.down{color:var(--bad)}.mut{color:var(--mut)}
+h2{font-size:16px;margin:0 0 8px}p.sm{font-size:13px;color:var(--mut);margin:4px 0 10px}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;min-height:44px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.b,a.b{display:inline-block;padding:11px 14px;border:0;border-radius:10px;background:var(--acc);color:var(--on);font:inherit;font-weight:700;cursor:pointer;min-height:44px;text-decoration:none;text-align:center}
+button.b.alt,a.b.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}button.b.sm,a.b.sm{padding:8px 12px;min-height:38px;font-size:13px}
+button.b:disabled{opacity:.55}
+.list>div{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.list>div:last-child{border:0}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid currentColor;margin-left:6px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;margin:10px 0 4px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mut)}
+.bars i{display:block;width:100%;background:var(--acc);border-radius:6px 6px 0 0;min-height:3px;opacity:.9}
+.ring{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;margin:0 auto}
+.ring span{width:92px;height:92px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:30px;font-weight:800}
+.code{font:700 15px ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px;text-align:center}
+.msg{margin:8px 0;font-weight:600}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.empty{color:var(--mut);text-align:center;padding:18px 0}
+[hidden]{display:none!important}
+@media print{body{background:#fff;color:#000}.tabs,header .back,.noprint,#lg,#pl,#pp-actions,.tab{display:none!important}.card,.stat{border:1px solid #bbb;break-inside:avoid}#pp{display:block!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><button class="back" id="back" aria-label="Back to dashboard">←</button><h1>Money Hub</h1></header>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-pl" aria-selected="true">Pulse</button>
+    <button class="tab" role="tab" id="t-lg" aria-selected="false">Owe me</button>
+    <button class="tab" role="tab" id="t-pp" aria-selected="false">Credit Passport</button>
+  </div>
+
+  <section id="pl"><div class="empty" id="pl-load">Reading your sales…</div><div id="pl-body" hidden></div></section>
+
+  <section id="lg" hidden>
+    <div class="grid" id="lg-stats"></div>
+    <div class="card" style="margin-top:14px"><h2>Who owes me</h2><div class="list" id="lg-list"></div></div>
+    <form class="card" id="lg-form" autocomplete="off">
+      <h2>Someone owes you? Write it down.</h2>
+      <p class="sm">Credit sales are normal in business — forgetting them is what costs money.</p>
+      <div class="row2"><div><label for="d-name">Name</label><input id="d-name" maxlength="80" placeholder="Mrs Bola"></div><div><label for="d-phone">WhatsApp number</label><input id="d-phone" inputmode="tel" maxlength="20" placeholder="0803 000 0000"></div></div>
+      <div class="row2"><div><label for="d-amt">Amount owed (₦)</label><input id="d-amt" inputmode="decimal" placeholder="25000"></div><div><label for="d-due">Promised to pay by</label><input id="d-due" type="date"></div></div>
+      <label for="d-note">For what? (optional)</label><input id="d-note" maxlength="120" placeholder="2 bags of rice">
+      <div class="msg err" id="d-err" role="alert" hidden></div>
+      <button class="b" type="submit" style="width:100%;margin-top:12px">Add to my list</button>
+    </form>
+  </section>
+
+  <section id="pp" hidden>
+    <div class="card noprint"><h2>Your verified sales record</h2>
+      <p class="sm">Banks and lenders often can't judge a small business because there are no records. Your QuickCart sales are a record. Make a statement that anyone can <b>check online with a code</b> — useful for a loan, rent, supplier credit or a grant. It is a record of your sales, <b>not</b> a credit rating or a loan offer.</p>
+      <div class="msg err" id="pp-err" role="alert" hidden></div>
+      <button class="b" id="pp-make" style="width:100%">Create my statement</button></div>
+    <div id="pp-out" hidden></div>
+  </section>
+</div>
+<script>
+(function(){
+  'use strict';
+  var $=function(i){return document.getElementById(i);}, NAIRA=function(n){return '\u20A6'+Math.round(Number(n)||0).toLocaleString('en-NG');};
+  var DAY=864e5, NS=QCDB.base(), shop=(localStorage.getItem('qc_biz_name')||QCDB.owner()||'my shop');
+  function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in (attrs||{})){if(k==='text')e.textContent=attrs[k];else if(k==='on')for(var ev in attrs.on)e.addEventListener(ev,attrs.on[ev]);else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(function(c){if(c!=null)e.appendChild(typeof c==='string'?document.createTextNode(c):c);});return e;}
+  function go(p){try{if(window.parent&&window.parent!==window&&window.parent.qcNavigate)return window.parent.qcNavigate(p);}catch(e){}location.href=p;}
+  $('back').onclick=function(){go('/dashboard');};
+  async function jget(p){var r=await fetch(NS+p+'.json');if(!r.ok)throw new Error('read '+r.status);return r.json();}
+  async function jput(p,v,m){var r=await fetch(NS+p+'.json',{method:m||'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)});if(!r.ok)throw new Error('write '+r.status);return r.json();}
+  var counted=function(o){return !!o&&!/cancel|declin|refund|pending|awaiting|fail|reject/.test(String(o.status||'paid').toLowerCase());};
+  var when=function(o){var t=Date.parse(o.createdAt||o.date||'');return isNaN(t)?0:t;};
+
+  /* ───────── tabs ───────── */
+  var TABS=['pl','lg','pp'];
+  function show(id){TABS.forEach(function(t){$(t).hidden=t!==id;$('t-'+t).setAttribute('aria-selected',String(t===id));});if(id==='lg')loadLedger();}
+  TABS.forEach(function(t){$('t-'+t).onclick=function(){show(t);};});
+
+  /* ───────── PULSE ───────── */
+  async function pulse(){
+    try{
+      var res=await Promise.all([jget('/orders'),jget('/products')]), orders=Object.values(res[0]||{}), prods=res[1]||{}, now=Date.now();
+      var good=orders.filter(counted).map(function(o){return {t:when(o),a:Number(o.total)||0,o:o};}).filter(function(x){return x.t>0;});
+      var d0=new Date();d0.setHours(0,0,0,0);var t0=d0.getTime();
+      var sum=function(a,b){return good.filter(function(x){return x.t>=a&&x.t<b;}).reduce(function(s,x){return s+x.a;},0);};
+      var today=sum(t0,now+DAY),yest=sum(t0-DAY,t0),w1=sum(now-7*DAY,now+DAY),w0=sum(now-14*DAY,now-7*DAY),m30=sum(now-30*DAY,now+DAY),l28=sum(now-28*DAY,now+DAY);
+      var wk=w0>0?Math.round((w1-w0)/w0*100):null, forecast=l28*30/28;
+      var waiting=orders.filter(function(o){return o&&o.status==='awaiting_payment';}).length, pend=orders.filter(function(o){return o&&o.status==='pending';}).length;
+      var sold={};good.filter(function(x){return x.t>=now-30*DAY;}).forEach(function(x){(x.o.items||[]).forEach(function(it){var id=it.k||it.id;if(id)sold[id]=(sold[id]||0)+(Number(it.q||it.qty)||1);});});
+      var runway=[];Object.keys(prods).forEach(function(id){var p=prods[id];if(!p||typeof p.quantity!=='number'||!sold[id])return;var v=sold[id]/30,left=p.quantity/v;if(left<=14)runway.push({name:p.name||id,q:p.quantity,days:Math.max(0,Math.floor(left))});});
+      runway.sort(function(a,b){return a.days-b.days;});
+      var B=$('pl-body');B.textContent='';
+      var g=h('div',{class:'grid'},[stat('Today',NAIRA(today),yest>0?trend(Math.round((today-yest)/yest*100),'vs yesterday'):''),stat('Last 7 days',NAIRA(w1),wk==null?'':trend(wk,'vs the week before')),stat('Last 30 days',NAIRA(m30),''),stat('Next 30 days (estimate)',NAIRA(forecast),'if it looks like the last 4 weeks')]);
+      B.appendChild(g);
+      if(waiting||pend){var c=h('div',{class:'card',style:'margin-top:14px'},[h('h2',{text:'Needs your attention'})]);
+        if(waiting)c.appendChild(h('p',{class:'sm',text:waiting+' card order'+(waiting>1?'s are':' is')+' waiting for payment confirmation. QuickCart re-checks them automatically.'}));
+        if(pend)c.appendChild(h('p',{class:'sm',text:pend+' order'+(pend>1?'s':'')+' waiting for you to confirm (transfer / WhatsApp / on delivery).'}));
+        c.appendChild(h('button',{class:'b alt sm',text:'Open orders',on:{click:function(){go('/dashboard');}}}));B.appendChild(c);}
+      var s=h('div',{class:'card',style:'margin-top:14px'},[h('h2',{text:'Running out soon'}),h('p',{class:'sm',text:'Based on how fast each item sold in the last 30 days. Restock before you lose sales.'})]);
+      if(!runway.length)s.appendChild(h('div',{class:'empty',text:Object.keys(sold).length?'Nothing is about to run out. ✓':'Make a few sales and QuickCart will start warning you here.'}));
+      else{var l=h('div',{class:'list'});runway.slice(0,12).forEach(function(r){l.appendChild(h('div',{},[h('span',{text:r.name}),h('span',{class:r.days<=3?'down':'',text:r.q+' left \u2248 '+(r.days<=0?'today':r.days+' day'+(r.days>1?'s':''))})]));});s.appendChild(l);}
+      B.appendChild(s);
+      var debts=await jget('/debts').catch(function(){return null;}), out=0,over=0;Object.values(debts||{}).forEach(function(d){var bal=(Number(d.amount)||0)-(Number(d.paid)||0);if(bal>0){out+=bal;if(d.due&&Date.parse(d.due)<t0)over+=bal;}});
+      if(out>0){var dc=h('div',{class:'card'},[h('h2',{text:'Money outside your pocket'}),h('p',{class:'sm',text:NAIRA(out)+' is owed to you'+(over>0?' — '+NAIRA(over)+' is overdue.':'.')}),h('button',{class:'b sm',text:'Send reminders',on:{click:function(){show('lg');}}})]);B.appendChild(dc);}
+      $('pl-load').hidden=true;B.hidden=false;
+    }catch(e){$('pl-load').textContent='Could not load your sales. Check your connection and refresh.';}
+  }
+  function stat(a,b,c){return h('div',{class:'stat'},[h('small',{text:a}),h('b',{text:b}),c?(typeof c==='string'?h('small',{text:c}):c):null]);}
+  function trend(p,t){return h('small',{class:p>=0?'up':'down',text:(p>=0?'\u25B2 ':'\u25BC ')+Math.abs(p)+'% '+t});}
+
+  /* ───────── OWE ME (credit-sales ledger) ───────── */
+  var debts={};
+  function wa(phone){var d=String(phone||'').replace(/\D/g,'');if(d.charAt(0)==='0')d='234'+d.slice(1);return d;}
+  function bal(d){return Math.max(0,(Number(d.amount)||0)-(Number(d.paid)||0));}
+  async function loadLedger(){
+    try{debts=(await jget('/debts'))||{};}catch(e){$('lg-list').textContent='Could not load. Check your connection.';return;}
+    var ids=Object.keys(debts),t0=new Date();t0.setHours(0,0,0,0);var out=0,over=0,open=0;
+    ids.forEach(function(id){var b=bal(debts[id]);if(b>0){out+=b;open++;if(debts[id].due&&Date.parse(debts[id].due)<t0.getTime())over+=b;}});
+    var S=$('lg-stats');S.textContent='';S.appendChild(stat('Total owed to you',NAIRA(out),open+' '+(open===1?'person':'people')));S.appendChild(stat('Overdue',NAIRA(over),over>0?'Time to remind them':'Nobody is late \u2713'));
+    var L=$('lg-list');L.textContent='';
+    var rows=ids.map(function(id){return {id:id,d:debts[id],b:bal(debts[id])};}).sort(function(a,b){return (a.b>0?0:1)-(b.b>0?0:1)||(Date.parse(a.d.due||'2999-01-01')-Date.parse(b.d.due||'2999-01-01'));});
+    if(!rows.length){L.appendChild(h('div',{class:'empty',text:'No one owes you anything right now.'}));return;}
+    rows.forEach(function(r){
+      var late=r.b>0&&r.d.due&&Date.parse(r.d.due)<t0.getTime();
+      var left=h('div',{style:'min-width:0;flex:1'},[h('b',{text:r.d.name||'Customer'}),late?h('span',{class:'pill down',text:'OVERDUE'}):(r.b<=0?h('span',{class:'pill up',text:'PAID'}):null),h('div',{class:'mut',style:'font-size:13px',text:(r.d.note?r.d.note+' \u00B7 ':'')+(r.d.due?'due '+new Date(r.d.due).toLocaleDateString('en-NG',{day:'numeric',month:'short'}):'no due date')})]);
+      var right=h('div',{style:'text-align:right'},[h('b',{text:r.b>0?NAIRA(r.b):'\u2014'}),r.b>0&&r.d.paid?h('div',{class:'mut',style:'font-size:12px',text:'paid '+NAIRA(r.d.paid)+' of '+NAIRA(r.d.amount)}):null]);
+      var acts=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;width:100%'});
+      if(r.b>0){
+        var inp=h('input',{inputmode:'decimal',placeholder:'Payment \u20A6',style:'width:120px;min-height:38px;padding:8px','aria-label':'Payment received from '+(r.d.name||'customer')});
+        acts.appendChild(inp);
+        acts.appendChild(h('button',{class:'b sm',text:'Record payment',on:{click:function(){var a=Number(String(inp.value).replace(/[^\d.]/g,''));if(!(a>0))return inp.focus();var np=Math.min(Number(r.d.amount),(Number(r.d.paid)||0)+a);jput('/debts/'+r.id+'/paid',np).then(loadLedger).catch(function(){alert('Could not save. Check your connection.');});}}}));
+        if(r.d.phone)acts.appendChild(h('a',{class:'b alt sm',target:'_blank',rel:'noopener',href:'https://wa.me/'+wa(r.d.phone)+'?text='+encodeURIComponent('Hello '+(r.d.name||'')+', a friendly reminder from '+shop+': '+NAIRA(r.b)+' is outstanding'+(r.d.note?' for '+r.d.note:'')+'. You can pay by bank transfer and send me the receipt. Thank you \uD83D\uDE4F'),text:'\uD83D\uDCAC Remind on WhatsApp'}));
+      }
+      acts.appendChild(h('button',{class:'b alt sm',text:'Delete',on:{click:function(){if(confirm('Delete this record?'))fetch(NS+'/debts/'+r.id+'.json',{method:'DELETE'}).then(loadLedger);}}}));
+      var row=h('div',{},[left,right,acts]);L.appendChild(row);
+    });
+  }
+  $('lg-form').addEventListener('submit',async function(e){
+    e.preventDefault();var er=$('d-err');er.hidden=true;
+    var name=$('d-name').value.trim(),amt=Number(String($('d-amt').value).replace(/[^\d.]/g,''));
+    if(!name){er.textContent='Enter a name.';er.hidden=false;return;}if(!(amt>0)){er.textContent='Enter the amount owed.';er.hidden=false;return;}
+    var rec={name:name,phone:$('d-phone').value.trim(),amount:amt,paid:0,due:$('d-due').value||'',note:$('d-note').value.trim(),createdAt:new Date().toISOString()};
+    try{await fetch(NS+'/debts.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)}).then(function(r){if(!r.ok)throw 0;});$('lg-form').reset();loadLedger();}catch(x){er.textContent='Could not save. Check your connection.';er.hidden=false;}
+  });
+
+  /* ───────── CREDIT PASSPORT ───────── */
+  function renderPassport(P,code,mine){
+    var O=$('pp-out');O.textContent='';O.hidden=false;
+    var col=P.score>=80?'#0a7d33':P.score>=60?'#2e7d32':P.score>=40?'#9a6700':'#c62828';
+    var card=h('div',{class:'card'},[
+      h('div',{style:'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap'},[h('div',{},[h('h2',{text:P.business}),h('div',{class:'mut',style:'font-size:13px',text:'Sales statement \u00B7 issued '+new Date(P.issuedAt).toLocaleDateString('en-NG',{dateStyle:'long'})})]),h('div',{class:'mut',style:'font-size:12px;text-align:right',text:'Verified by QuickCart'})]),
+      h('div',{class:'ring',style:'background:conic-gradient('+col+' '+P.score*3.6+'deg,var(--line) 0);margin-top:14px'},[h('span',{text:String(P.score)})]),
+      h('div',{style:'text-align:center;font-weight:700;margin:8px 0 2px;color:'+col,text:P.band+' trading record'}),
+      P.note?h('p',{class:'sm',style:'text-align:center',text:P.note}):null]);
+    var g=h('div',{class:'grid',style:'margin-top:12px'},[stat('Sales (last '+P.periodDays+' days)',NAIRA(P.revenue),P.sales+' sales'),stat('Average sale',NAIRA(P.avgSale),''),stat('Days with sales',String(P.activeDays),'of '+P.historyDays+' days trading'),stat('Steadiness',P.steadiness+'%','week to week'),stat('Paid digitally',P.digitalPct+'%','transfer / card'),stat('Repeat customers',P.repeatPct==null?'n/a':P.repeatPct+'%',P.repeatPct==null?'needs 5+ customers with phone numbers':'came back at least twice')]);
+    card.appendChild(g);
+    var mx=Math.max.apply(null,P.months.map(function(m){return m.revenue;}).concat([1]));
+    var bars=h('div',{class:'bars'});P.months.forEach(function(m){var i=h('i',{style:'height:'+Math.max(3,m.revenue/mx*100)+'%',title:NAIRA(m.revenue)});bars.appendChild(h('div',{},[i,h('span',{text:new Date(m.key+'-01T00:00:00Z').toLocaleDateString('en-NG',{month:'short',timeZone:'UTC'})})]));});
+    card.appendChild(h('h2',{text:'Monthly sales',style:'margin-top:16px'}));card.appendChild(bars);
+    var url=location.origin+'/verify?code='+encodeURIComponent(code);
+    card.appendChild(h('h2',{text:'Check this statement',style:'margin-top:14px'}));
+    card.appendChild(h('p',{class:'sm',text:'Anyone can confirm it is genuine and unaltered at '+location.host+'/verify using this code:'}));
+    card.appendChild(h('div',{class:'code',text:code}));
+    card.appendChild(h('p',{class:'sm',style:'margin-top:10px',text:'A record of sales processed through QuickCart. It is not a credit rating, a guarantee or a loan offer; lenders make their own decisions.'}));
+    O.appendChild(card);
+    if(mine){var A=h('div',{id:'pp-actions',style:'display:flex;gap:8px;flex-wrap:wrap'},[
+      h('button',{class:'b',text:'Copy verification link',on:{click:function(ev){var b=ev.target;(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){b.textContent='\u2713 Copied';},function(){prompt('Copy this link',url);});}}}),
+      h('a',{class:'b alt',target:'_blank',rel:'noopener',href:'https://wa.me/?text='+encodeURIComponent(shop+' \u2014 verified sales statement. Check it here: '+url),text:'\uD83D\uDCAC Share on WhatsApp'}),
+      h('button',{class:'b alt',text:'Print / Save as PDF',on:{click:function(){window.print();}}})]);O.appendChild(A);}
+  }
+  $('pp-make').onclick=async function(){
+    var b=$('pp-make'),er=$('pp-err');er.hidden=true;b.disabled=true;b.textContent='Working it out\u2026';
+    try{
+      var r=await fetch('/api/passport',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(localStorage.getItem('qc_token')||'')},body:JSON.stringify({action:'issue'})});
+      var j=await r.json().catch(function(){return null;});
+      if(r.status===401&&j&&j.code==='NO_SESSION'){QCDB.auth.expired(j.error);return;}
+      if(!j||!j.ok)throw new Error(j&&j.error||'Could not create the statement.');
+      renderPassport(j.passport,j.code,true);b.textContent='Create a fresh statement';
+    }catch(e){er.textContent=e.message||'Could not create the statement.';er.hidden=false;b.textContent='Create my statement';}
+    b.disabled=false;
+  };
+  pulse();
+  window.QCMoney={show:show};
+})();
+</script>
+</body>
+</html>

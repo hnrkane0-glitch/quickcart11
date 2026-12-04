@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Track your order</title>
+<meta name="theme-color" content="#000000">
+<script src="qc-db.js"></script>
+<style>
+:root{--bg:#fafafa;--card:#fff;--ink:#111;--mut:#6b6b6b;--line:#e5e5e5;--ok:#0a7d33;--bad:#c62828;--warn:#9a6700;--acc:#111}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--card:#141414;--ink:#f3f3f3;--mut:#a0a0a0;--line:#2a2a2a;--ok:#4cc27a;--bad:#ff7a7a;--warn:#e0b04a;--acc:#fff}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:520px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:8px 0 4px;letter-spacing:-.02em}.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;min-height:44px}
+input:focus{outline:2px solid var(--acc);outline-offset:1px}
+button,.btn{display:block;width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--acc);color:var(--bg);font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;min-height:44px}
+button.alt,.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.55;cursor:default}
+.err{color:var(--bad);font-weight:600;margin-top:10px;display:none}.err.show{display:block}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid currentColor}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+ol.steps{list-style:none;margin:16px 0 4px;padding:0}
+ol.steps li{position:relative;padding:0 0 16px 30px;color:var(--mut)}
+ol.steps li:before{content:"";position:absolute;left:5px;top:5px;width:12px;height:12px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
+ol.steps li:after{content:"";position:absolute;left:10px;top:20px;bottom:-2px;width:2px;background:var(--line)}
+ol.steps li:last-child:after{display:none}
+ol.steps li.done{color:var(--ink)}ol.steps li.done:before{background:var(--ok);border-color:var(--ok)}ol.steps li.done:after{background:var(--ok)}
+ol.steps li.cur{color:var(--ink);font-weight:700}ol.steps li.cur:before{border-color:var(--ok);background:var(--card)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.tot{font-weight:700}.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.back{display:inline-block;margin-top:6px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="shopname">Track your order</h1>
+  <p class="sub">Enter your order reference and the last 4 digits of the phone number you used.</p>
+
+  <form class="card" id="f" autocomplete="off" novalidate>
+    <label for="ref">Order reference</label>
+    <input id="ref" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="QC_1700000000000_ABCDEFGH">
+    <label for="p4">Last 4 digits of phone</label>
+    <input id="p4" inputmode="numeric" maxlength="4" placeholder="1234">
+    <div class="err" id="err" role="alert"></div>
+    <button type="submit" id="go">Track order</button>
+  </form>
+
+  <div id="res" hidden></div>
+  <a class="back" id="back" target="_top" href="/store">← Back to store</a>
+</div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search), store = (q.get('store') || '').trim() || 'admin';
+  var $ = function(id){ return document.getElementById(id); };
+  $('back').href = '/store?store=' + encodeURIComponent(store);
+  var rf = (q.get('ref') || '').trim(); if (/^[A-Za-z0-9_-]{6,80}$/.test(rf)) $('ref').value = rf;
+  var STEPS = ['Order received', 'Payment confirmed', 'Being prepared', 'On the way', 'Delivered'];
+  var MAP = { awaiting_payment:0, pending:0, paid:1, confirmed:1, approved:1, processing:2, preparing:2, shipped:3, dispatched:3, out_for_delivery:3, delivered:4, completed:4 };
+  var NAIRA = function(n){ return '\u20A6' + Number(n || 0).toLocaleString('en-NG'); };
+  function err(m){ var e = $('err'); e.textContent = m || ''; e.classList.toggle('show', !!m); }
+  function el(tag, cls, txt){ var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+  function base(){ return QCDB.baseFor(store); }
+
+  async function load(ref){
+    var r = await fetch(base() + '/orders/' + encodeURIComponent(ref) + '.json');
+    if (!r.ok) throw new Error('net');
+    return r.json();
+  }
+  function render(ref, o){
+    var box = $('res'); box.innerHTML = ''; box.hidden = false;
+    var st = String(o.status || 'pending').toLowerCase(), terminal = /cancel|declin|refund|fail|reject/.test(st);
+    var card = el('div', 'card');
+    var head = el('div', 'row'); head.appendChild(el('b', '', 'Order ' + ref.slice(-8)));
+    var label = terminal ? st.charAt(0).toUpperCase() + st.slice(1) : (STEPS[MAP[st] != null ? MAP[st] : 0]);
+    head.appendChild(el('span', 'badge ' + (terminal ? 'bad' : (st === 'delivered' || st === 'completed' || st === 'paid' ? 'ok' : 'warn')), st === 'awaiting_payment' ? 'Awaiting payment' : label));
+    card.appendChild(head);
+    if (!terminal){
+      var idx = MAP[st] != null ? MAP[st] : 0, ol = el('ol', 'steps');
+      STEPS.forEach(function(s, i){ var li = el('li', i < idx ? 'done' : (i === idx ? 'done cur' : ''), s); ol.appendChild(li); });
+      card.appendChild(ol);
+    } else {
+      card.appendChild(el('p', 'note', st.indexOf('refund') > -1 ? 'This order was refunded.' : 'This order was not completed. Please contact the shop if you think this is a mistake.'));
+    }
+    if (st === 'awaiting_payment'){
+      card.appendChild(el('p', 'note', o.payProvider ? 'We have not received confirmation of your card payment yet. If money left your account, tap below \u2014 we will check with the payment provider.' : 'Your order is waiting for payment.'));
+      if (o.payProvider){
+        var b = el('button', '', 'I have paid \u2014 check payment');
+        b.onclick = async function(){
+          b.disabled = true; b.textContent = 'Checking\u2026';
+          try {
+            var r = await fetch('/api/checkout', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'verify', owner:store, reference:ref }) });
+            var j = await r.json();
+            if (j.ok && j.paid){ var fresh = await load(ref); render(ref, fresh); return; }
+            b.disabled = false; b.textContent = 'I have paid \u2014 check payment';
+            card.appendChild(el('p', 'note', j.ok ? 'Not confirmed yet. Banks can take a few minutes \u2014 try again shortly. Your money is safe; it will be matched to this order.' : (j.error || 'Could not check right now.')));
+          } catch (e){ b.disabled = false; b.textContent = 'I have paid \u2014 check payment'; card.appendChild(el('p', 'note', 'No connection. Please try again.')); }
+        };
+        card.appendChild(b);
+      }
+    }
+    box.appendChild(card);
+    var items = Array.isArray(o.items) ? o.items : [];
+    if (items.length){
+      var c2 = el('div', 'card');
+      items.forEach(function(it){ var r = el('div', 'row'); r.appendChild(el('span', '', (it.qty || it.q || 1) + ' \u00D7 ' + (it.name || 'Item'))); r.appendChild(el('span', '', NAIRA((Number(it.price) || 0) * (Number(it.qty || it.q) || 1)))); c2.appendChild(r); });
+      var t = el('div', 'row tot'); t.appendChild(el('span', '', 'Total')); t.appendChild(el('span', '', NAIRA(o.total))); c2.appendChild(t);
+      var when = o.createdAt || o.date; if (when && !isNaN(Date.parse(when))) c2.appendChild(el('p', 'note', 'Placed ' + new Date(when).toLocaleString('en-NG', { dateStyle:'medium', timeStyle:'short' })));
+      box.appendChild(c2);
+    }
+    var again = el('button', 'alt', 'Refresh status'); again.onclick = function(){ $('f').requestSubmit ? $('f').requestSubmit() : submit(); }; box.appendChild(again);
+  }
+  async function submit(e){
+    if (e) e.preventDefault();
+    err(''); $('res').hidden = true;
+    var ref = $('ref').value.trim(), p4 = $('p4').value.replace(/\D/g, '');
+    if (!/^[A-Za-z0-9_-]{6,80}$/.test(ref)) return err('Enter the order reference exactly as shown on your confirmation.');
+    if (p4.length !== 4) return err('Enter the last 4 digits of the phone number you ordered with.');
+    var go = $('go'); go.disabled = true; go.textContent = 'Looking\u2026';
+    try {
+      var o = await load(ref);
+      var phone = String(o && o.customer && o.customer.phone || '').replace(/\D/g, '');
+      /* same message for "no such order" and "wrong digits": nobody can probe which references exist */
+      if (!o || !phone || phone.slice(-4) !== p4) err('We could not find an order matching those details. Check the reference and the last 4 digits of the phone number.');
+      else render(ref, o);
+    } catch (x){ err('Could not reach the shop. Check your connection and try again.'); }
+    go.disabled = false; go.textContent = 'Track order';
+  }
+  $('f').addEventListener('submit', submit);
+  /* nicer title */
+  fetch(base() + '/settings/store_profile.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(p){ var n = p && (p.name || p.storeName || p.businessName); if (n){ $('shopname').textContent = 'Track your order \u2014 ' + String(n).slice(0, 60); document.title = 'Track your order \u2014 ' + String(n).slice(0, 60); } }).catch(function(){});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/plans",
+      "destination": "/api/misc?qcfn=plans"
+    },
+    {
+      "source": "/api/contact",
+      "destination": "/api/misc?qcfn=contact"
+    },
+    {
+      "source": "/api/forgot-password",
+      "destination": "/api/misc?qcfn=forgot-password"
+    },
+    {
+      "source": "/api/reset-password",
+      "destination": "/api/misc?qcfn=reset-password"
+    },
+    {
+      "source": "/api/domain",
+      "destination": "/api/misc?qcfn=domain"
+    },
+    {
+      "source": "/api/passport",
+      "destination": "/api/misc?qcfn=passport"
+    },
+    {
+      "source": "/iclock/:path*",
+      "destination": "/api/attendance"
+    },
+    {
+      "source": "/payment-done",
+      "destination": "/payment-done.html"
+    },
+    {
+      "source": "/backend",
+      "destination": "/backend.html"
+    },
+    {
+      "source": "/welcome",
+      "destination": "/welcome.html"
+    },
+    {
+      "source": "/signup",
+      "destination": "/signup.html"
+    },
+    {
+      "source": "/features",
+      "destination": "/features.html"
+    },
+    {
+      "source": "/demo",
+      "destination": "/demo.html"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/how-it-works.html"
+    },
+    {
+      "source": "/pricing",
+      "destination": "/pricing.html"
+    },
+    {
+      "source": "/faq",
+      "destination": "/faq.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/misc?qcfn=seo&f=sitemap"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/misc?qcfn=seo&f=robots"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=(), payment=(self)"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        }
+      ]
+    },
+    {
+      "source": "/(.*).html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(icon-192.png|icon-512.png|apple-touch-icon.png|favicon.ico|og-image.png)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    }
+  ]
+}

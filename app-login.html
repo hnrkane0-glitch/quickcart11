@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Log in — QuickCart</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<style>
+/* QuickCart app login — self-contained (does not use the website theme, so it can never clash with it) */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--ink:#0b0b0c;--mut:#6b7280;--line:#e5e7eb;--fld:#f3f4f6;--brand:#0b0b0c;--err:#d1242f;--errbg:#fdecee;--ok:#0a7c42;--okbg:#e6f6ec;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;background:#fff;color:var(--ink);font-family:'Geist','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+body{display:flex;justify-content:center;background:#fff}
+button,input{font:inherit;color:inherit}
+.shell{width:100%;max-width:440px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(var(--sat) + 18px) 24px calc(var(--sab) + 18px);animation:in .5s cubic-bezier(.16,1,.3,1) both}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.top{display:flex;align-items:center;gap:10px;height:44px}
+.top svg{width:34px;height:34px;display:block}
+.top b{font-size:20px;font-weight:700;letter-spacing:-.04em}
+.main{flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding-top:28px}
+h1{font-size:30px;line-height:1.12;font-weight:750;letter-spacing:-.04em}
+.sub{margin-top:8px;color:var(--mut);font-size:15px;line-height:1.5}
+
+/* returning user (like OPay: avatar + name, password only) */
+.who{display:none;align-items:center;gap:14px;margin-bottom:22px}
+.ret .who{display:flex}
+.ret .sub{display:none}
+.ret #head h1{font-size:24px;margin-bottom:18px}
+.av{width:56px;height:56px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;letter-spacing:-.02em;flex:none}
+.who .n{font-size:18px;font-weight:700;letter-spacing:-.02em;line-height:1.2;word-break:break-word}
+.who .m{font-size:13px;color:var(--mut);margin-top:2px;word-break:break-all}
+
+.seg{display:flex;background:var(--fld);border-radius:14px;padding:4px;margin:24px 0 18px;position:relative}
+.ret .seg{display:none}
+.seg button{flex:1;border:0;background:none;padding:11px 0;border-radius:11px;font-size:14px;font-weight:600;color:var(--mut);cursor:pointer;position:relative;z-index:1;transition:color .2s}
+.seg button.on{color:var(--ink)}
+.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:#fff;border-radius:11px;box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform .28s cubic-bezier(.4,0,.2,1)}
+.seg.staff i{transform:translateX(100%)}
+
+.f{margin-bottom:14px}
+.ret .f.id{display:none}
+.f.co{display:none}
+.staff-on .f.co{display:block}
+.ret .f.co{display:none}
+.f label{display:block;font-size:13px;font-weight:600;margin:0 0 7px 2px;color:#374151}
+.in{position:relative}
+.in input{width:100%;height:54px;border:1.5px solid transparent;background:var(--fld);border-radius:14px;padding:0 16px;font-size:16px;outline:none;transition:border-color .15s,background .15s}
+.in input::placeholder{color:#9ca3af}
+.in input:focus{background:#fff;border-color:var(--ink)}
+.in input.pw{padding-right:52px}
+.eye{position:absolute;right:6px;top:6px;width:42px;height:42px;border:0;background:none;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}
+.eye svg{width:22px;height:22px}
+.eye .off{display:none}
+.eye.show .off{display:block}.eye.show .on{display:none}
+
+.msg{display:none;border-radius:12px;padding:11px 14px;font-size:13.5px;line-height:1.45;margin-bottom:14px}
+.msg.err{background:var(--errbg);color:var(--err)}
+.msg.ok{background:var(--okbg);color:var(--ok)}
+.msg.show{display:block;animation:in .25s ease both}
+.shake{animation:shake .38s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+.cta{width:100%;height:54px;border:0;border-radius:27px;background:var(--brand);color:#fff;font-size:16px;font-weight:650;letter-spacing:-.01em;cursor:pointer;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .12s,opacity .2s}
+.cta:active{transform:scale(.98)}
+.cta[disabled]{opacity:.7;cursor:default}
+.spin{width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .7s linear infinite;display:none}
+.cta.busy .spin{display:block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:14px}
+.lnk{border:0;background:none;color:var(--ink);font-weight:600;cursor:pointer;padding:8px 2px;text-decoration:none}
+.lnk.mut{color:var(--mut);font-weight:500}
+.foot{margin-top:auto;padding-top:28px;text-align:center;font-size:14px;color:var(--mut)}
+.foot a{color:var(--ink);font-weight:650;text-decoration:none}
+.foot small{display:block;margin-top:14px;font-size:12px;color:#9ca3af}
+.foot small a{color:#9ca3af;font-weight:500}
+.off-bar{display:none;position:fixed;left:0;right:0;top:0;background:#111;color:#fff;font-size:13px;text-align:center;padding:calc(var(--sat) + 8px) 12px 8px;z-index:50}
+.off-bar.show{display:block}
+
+/* forgot-password bottom sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:440px;background:#fff;border-radius:24px 24px 0 0;padding:12px 24px calc(var(--sab) + 24px);transform:translateY(105%);transition:transform .32s cubic-bezier(.16,1,.3,1);z-index:61}
+.sheet.open{transform:none}
+.grab{width:42px;height:5px;border-radius:3px;background:#d1d5db;margin:0 auto 18px}
+.sheet h2{font-size:22px;font-weight:750;letter-spacing:-.03em}
+.sheet p{color:var(--mut);font-size:14.5px;margin:6px 0 18px;line-height:1.5}
+
+/* success flash before leaving */
+.leave .shell{transition:opacity .22s,transform .22s;opacity:0;transform:scale(.985)}
+@media(min-width:600px){body{background:#f3f4f6;align-items:center}.shell{min-height:0;height:min(820px,100dvh);background:#fff;border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.12);margin:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="off-bar" id="offbar">You're offline — connect to the internet to log in.</div>
+
+<div class="shell" id="shell">
+  <div class="top">
+    <svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="7" fill="#000"/><path d="M22.6 11.2A8.4 8.4 0 1 0 22.6 20.8" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M17.4 17.4 24.6 24.6" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>
+    <b>QuickCart</b>
+  </div>
+
+  <div class="main" id="main">
+    <div class="who">
+      <div class="av" id="av">Q</div>
+      <div><div class="n" id="who-n">Welcome back</div><div class="m" id="who-m"></div></div>
+    </div>
+    <div id="head">
+      <h1 id="h-title">Welcome back</h1>
+      <p class="sub" id="h-sub">Log in to manage your business.</p>
+    </div>
+
+    <div class="seg" id="seg"><i></i><button type="button" class="on" id="b-owner">Owner</button><button type="button" id="b-staff">Staff</button></div>
+
+    <div class="msg err" id="err" role="alert"></div>
+
+    <form id="form" autocomplete="on" novalidate>
+      <div class="f co"><label for="co">Company ID</label><div class="in"><input id="co" name="company" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Store email, e.g. boss@company.com"></div></div>
+      <div class="f id"><label for="id" id="id-l">Email or username</label><div class="in"><input id="id" name="username" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@company.com"></div></div>
+      <div class="f"><label for="pw">Password</label><div class="in"><input id="pw" name="password" class="pw" type="password" autocomplete="current-password" placeholder="Enter your password">
+        <button type="button" class="eye" id="eye" aria-label="Show password">
+          <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18.3 18.3 0 0 1 5.1-5.9M9.9 4.2A9 9 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/></svg>
+        </button></div></div>
+      <button class="cta" id="go" type="submit"><span class="spin"></span><span id="go-t">Log in</span></button>
+    </form>
+
+    <div class="row">
+      <button class="lnk" type="button" id="forgot">Forgot password?</button>
+      <button class="lnk mut" type="button" id="switch" style="display:none">Switch account</button>
+    </div>
+  </div>
+
+  <div class="foot">
+    Don't have an account? <a href="/signup" id="signup">Request one</a>
+    <small><a href="/terms">Terms</a> &nbsp;·&nbsp; <a href="/privacy">Privacy</a></small>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <h2>Reset password</h2>
+  <p>Enter your account email and we'll send you a reset link.</p>
+  <div class="msg err" id="f-err"></div><div class="msg ok" id="f-ok"></div>
+  <form id="fform" novalidate>
+    <div class="f"><div class="in"><input id="f-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="your@email.com"></div></div>
+    <button class="cta" id="f-go" type="submit"><span class="spin"></span><span id="f-t">Send reset link</span></button>
+  </form>
+  <div class="row" style="justify-content:center"><button class="lnk mut" type="button" id="f-close">Back to log in</button></div>
+</div>
+
+<script src="qc-db.js"></script>
+<script>
+(function(){
+var L=localStorage, $=function(i){return document.getElementById(i)};
+var mode='owner', ret=null, busy=false;
+
+/* ── navigation: use the app router when we're inside it ── */
+function go(p){
+  try{ if(window.parent&&window.parent!==window&&window.parent.qcNavigate){ window.parent.qcNavigate(p); return; } }catch(e){}
+  location.href=({'/dashboard':'admin.html','/payment':'payment.html','/signup':'signup.html','/terms':'terms.html','/privacy':'privacy.html'})[p]||'landing.html';
+}
+try{ if(window.parent&&window.parent!==window) window.parent.postMessage({title:'Log in'},'*'); }catch(e){}
+Array.prototype.forEach.call(document.querySelectorAll('.foot a'),function(a){ a.addEventListener('click',function(e){ e.preventDefault(); go(a.getAttribute('href')); }); });
+
+/* ── remembered account (only a name, never a password) ── */
+function loadRet(){ try{ var r=JSON.parse(L.getItem('qc_last_login')||'null'); if(r&&r.id) return r; }catch(e){} return null; }
+function saveRet(r){ try{ L.setItem('qc_last_login',JSON.stringify(r)); }catch(e){} }
+function initials(s){ s=String(s||'Q').replace(/@.*$/,'').trim(); var p=s.split(/[\s._-]+/).filter(Boolean); return ((p[0]||'Q')[0]+((p[1]||'')[0]||'')).toUpperCase(); }
+function maskId(s){ s=String(s||''); if(s.indexOf('@')>0){ var a=s.split('@'); return a[0].slice(0,2)+'•••@'+a[1]; } return s; }
+
+function render(){
+  var shell=$('shell'), staff=mode==='staff';
+  shell.classList.toggle('ret',!!ret);
+  shell.classList.toggle('staff-on',staff && !ret);
+  if(ret){
+    $('av').textContent=initials(ret.name||ret.id);
+    $('who-n').textContent=ret.name||ret.id;
+    $('who-m').textContent=(ret.mode==='staff'?'Staff · ':'')+maskId(ret.id);
+    $('h-title').textContent='Enter your password';
+    $('h-sub').textContent='Log in to continue where you stopped.';
+    $('switch').style.display='';
+    $('go-t').textContent='Log in';
+  }else{
+    $('h-title').textContent=staff?'Staff log in':'Welcome back';
+    $('h-sub').textContent=staff?'Use your company ID and the account your boss created.':'Log in to manage your business.';
+    $('switch').style.display='none';
+    $('seg').classList.toggle('staff',staff);
+    $('b-owner').classList.toggle('on',!staff);$('b-staff').classList.toggle('on',staff);
+    $('id-l').textContent=staff?'Staff username':'Email or username';
+    $('id').placeholder=staff?'Username your boss created':'you@company.com';
+  }
+}
+
+function setMode(m){ mode=m; $('err').classList.remove('show'); render(); }
+$('b-owner').onclick=function(){ setMode('owner'); };
+$('b-staff').onclick=function(){ setMode('staff'); };
+$('switch').onclick=function(){ try{ L.removeItem('qc_last_login'); }catch(e){} mode=ret&&ret.mode||'owner'; ret=null; $('pw').value=''; render(); setTimeout(function(){ $('id').focus(); },60); };
+$('eye').onclick=function(){ var p=$('pw'), s=p.type==='password'; p.type=s?'text':'password'; this.classList.toggle('show',s); };
+
+/* ── messages ── */
+function showErr(t){ var e=$('err'); e.textContent=t; e.classList.add('show'); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
+function setBusy(b,txt){ busy=b; var g=$('go'); g.disabled=b; g.classList.toggle('busy',b); $('go-t').textContent=txt||(b?'Logging in…':'Log in'); }
+function leave(path){ document.documentElement.classList.add('leave'); setTimeout(function(){ go(path); },200); }
+
+/* ── login ── */
+$('form').addEventListener('submit',async function(e){
+  e.preventDefault(); if(busy) return;
+  $('err').classList.remove('show');
+  if(!navigator.onLine){ showErr("You're offline. Connect to the internet and try again."); return; }
+  var staff=(ret?ret.mode:mode)==='staff';
+  var id=ret?ret.id:$('id').value.trim(), co=ret?(ret.company||''):$('co').value.trim(), pw=$('pw').value;
+  if(staff&&!co){ showErr('Enter your Company ID (the store email).'); $('co').focus(); return; }
+  if(!id){ showErr(staff?'Enter your staff username.':'Enter your email or username.'); $('id').focus(); return; }
+  if(!pw){ showErr('Enter your password.'); $('pw').focus(); return; }
+  setBusy(true);
+  try{
+    if(!staff){
+      var r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',user:id,pass:pw})});
+      var j={}; try{ j=await r.json(); }catch(x){}
+      var m=j.user;
+      if((j.ok||j.expired)&&m&&j.token){
+        QCDB.clearSession();
+        L.setItem('qc_token',j.token);
+        L.setItem('qc_logged_user',m.username||m.email);
+        L.setItem('qc_sub_plan',m.plan||'starter');
+        L.setItem('qc_sub_email',m.email||'');
+        L.setItem('qc_biz_name',m.businessName||'');
+        QCDB.setSession(m);
+        saveRet({mode:'owner',id:id,name:m.businessName||m.username||id});
+        if(j.needsCard){ setBusy(true,'Please wait…'); leave('/payment'); return; }
+        if(j.expired){ showErr((j.error||'Your subscription has expired.')+' Taking you to renew…'); setTimeout(function(){ leave('/payment'); },1600); return; }
+        setBusy(true,'Welcome!'); leave('/dashboard'); return;
+      }
+      showErr(j.error||'Wrong email or password. Please try again.');
+    }else{
+      var res=await QCDB.staffLogin(co,id,pw);
+      if(!res.ok){ showErr(res.msg||'Login failed.'); }
+      else{
+        QCDB.finishStaffLogin(res);
+        try{ sessionStorage.removeItem('qc_landed'); }catch(x){}
+        saveRet({mode:'staff',id:id,company:co,name:(res.rec&&(res.rec.fullname||res.rec.name))||(res.owner&&res.owner.businessName)||id});
+        setBusy(true,'Welcome!'); leave('/dashboard'); return;
+      }
+    }
+  }catch(err){ showErr('Could not connect. Check your internet and try again.'); }
+  setBusy(false); $('pw').value=''; $('pw').focus();
+});
+
+/* ── forgot password sheet ── */
+function openSheet(){
+  var guess=(ret&&ret.mode!=='staff'&&/@/.test(ret.id))?ret.id:(/@/.test($('id').value)&&mode==='owner'?$('id').value.trim():'');
+  if(guess) $('f-email').value=guess;
+  $('f-err').classList.remove('show'); $('f-ok').classList.remove('show');
+  $('scrim').classList.add('open'); $('sheet').classList.add('open');
+  setTimeout(function(){ $('f-email').focus(); },320);
+}
+function closeSheet(){ $('scrim').classList.remove('open'); $('sheet').classList.remove('open'); try{ document.activeElement.blur(); }catch(e){} }
+$('forgot').onclick=openSheet; $('scrim').onclick=closeSheet; $('f-close').onclick=closeSheet;
+var cd=null;
+function cool(s){ clearInterval(cd); var b=$('f-go'); (function t(){ if(s<=0){ b.disabled=false; $('f-t').textContent='Send reset link'; clearInterval(cd); return; } b.disabled=true; $('f-t').textContent='Resend in '+s+'s'; s--; })(); cd=setInterval(function(){ if(s<=0){ $('f-go').disabled=false; $('f-t').textContent='Send reset link'; clearInterval(cd); return; } $('f-t').textContent='Resend in '+s+'s'; s--; },1000); }
+$('fform').addEventListener('submit',async function(e){
+  e.preventDefault();
+  var em=$('f-email').value.trim(), er=$('f-err'), ok=$('f-ok'); er.classList.remove('show'); ok.classList.remove('show');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ er.textContent='Enter a valid email address.'; er.classList.add('show'); return; }
+  var b=$('f-go'); b.disabled=true; b.classList.add('busy'); $('f-t').textContent='Sending…';
+  try{
+    var r=await fetch('/api/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em})});
+    var j={}; try{ j=await r.json(); }catch(x){}
+    b.classList.remove('busy');
+    if(r.ok&&j.ok){ ok.textContent='Check your inbox. If that email has a QuickCart account, a reset link is on its way (valid for 1 hour). Check spam too.'; ok.classList.add('show'); cool(60); return; }
+    er.textContent=(j.code==='mail_not_configured')?'Password emails are not switched on yet. Please contact QuickCart support.':(j.error||'Could not send the email. Try again.'); er.classList.add('show');
+  }catch(x){ er.textContent='Network problem. Check your connection and try again.'; er.classList.add('show'); }
+  b.classList.remove('busy'); b.disabled=false; $('f-t').textContent='Send reset link';
+});
+
+/* ── offline bar ── */
+function net(){ $('offbar').classList.toggle('show',!navigator.onLine); }
+window.addEventListener('online',net); window.addEventListener('offline',net); net();
+
+/* ── already signed in (e.g. opened by mistake)? straight to the dashboard ── */
+if(L.getItem('qc_logged_user')&&L.getItem('qc_sub_plan')){ go('/dashboard'); return; }
+
+/* ── start ── */
+ret=loadRet(); if(ret) mode=ret.mode||'owner';
+render();
+})();
+</script>
+</body></html>

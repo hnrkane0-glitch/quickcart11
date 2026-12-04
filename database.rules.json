@@ -1,0 +1,91 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      ".indexOn": [
+        "username",
+        "email",
+        "owner"
+      ],
+      "$owner": {
+        ".read": "auth != null && auth.owner === $owner",
+        ".write": "auth != null && auth.owner === $owner",
+        "product_gallery": {
+          ".read": true
+        },
+        "orders": {
+          "$ref": {
+            ".read": true
+          }
+        },
+        "settings": {
+          "store_profile": {
+            ".read": true
+          },
+          "store_design": {
+            ".read": true
+          },
+          "bank_account": {
+            ".read": true
+          },
+          "checkout_options": {
+            ".read": true
+          },
+          "online_pay": {
+            ".read": true
+          },
+          "page_overrides": {
+            ".read": true
+          }
+        },
+        "businessName": {
+          ".read": true
+        }
+      }
+    },
+    "dbmap": {
+      ".read": true
+    },
+    "domains": {
+      "$d": {
+        ".read": true,
+        ".write": "auth != null && (!data.exists() || data.child('owner').val() === auth.owner) && (!newData.exists() || newData.child('owner').val() === auth.owner)"
+      }
+    },
+    "domains_by_owner": {
+      "$o": {
+        ".read": "auth != null && auth.owner === $o",
+        ".write": "auth != null && auth.owner === $o"
+      }
+    },
+    "qc_sub_by_owner": {
+      "$o": {
+        ".read": "auth != null && auth.owner === $o",
+        ".write": "auth != null && auth.owner === $o"
+      }
+    },
+    "audit": {
+      "$owner": {
+        ".read": "auth != null && auth.owner === $owner && auth.role !== 'staff'",
+        "activity": {
+          "$day": {
+            "$id": {
+              ".write": "auth != null && auth.owner === $owner && !data.exists() && newData.exists()"
+            }
+          }
+        },
+        "sessions": {
+          "$sid": {
+            ".write": "auth != null && auth.owner === $owner"
+          }
+        }
+      }
+    },
+    "tickets": {
+      ".indexOn": [
+        "owner"
+      ]
+    }
+  }
+}

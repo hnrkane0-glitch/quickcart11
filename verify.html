@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><title>Verify a QuickCart statement</title>
+<style>
+:root{--bg:#f6f6f6;--card:#fff;--ink:#111;--mut:#6b6b6b;--line:#e6e6e6;--ok:#0a7d33;--bad:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--card:#151515;--ink:#f2f2f2;--mut:#a0a0a0;--line:#2a2a2a;--ok:#4cc27a;--bad:#ff7a7a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:520px;margin:0 auto;padding:22px 16px 50px}h1{font-size:22px;margin:6px 0 4px}.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;min-height:44px;text-transform:uppercase}
+button{width:100%;margin-top:10px;padding:13px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.big{font-size:19px;font-weight:800}.mut{color:var(--mut);font-size:13px}
+</style></head><body><div class="wrap">
+<h1>Verify a QuickCart statement</h1><p class="sub">Enter the code printed on the statement to confirm it is genuine and unaltered.</p>
+<form class="card" id="f"><input id="c" placeholder="QCP-XXXXXXXX-XXXXXXXXXX" autocomplete="off" spellcheck="false" aria-label="Statement code"><button type="submit" id="go">Check</button></form>
+<div id="out" aria-live="polite"></div>
+<p class="mut">This confirms a record of sales processed through QuickCart. It is not a credit rating, guarantee or loan offer.</p>
+</div><script>
+(function(){
+  var $=function(i){return document.getElementById(i);},N=function(n){return '\u20A6'+Math.round(Number(n)||0).toLocaleString('en-NG');};
+  function row(a,b){var d=document.createElement('div');d.className='row';var x=document.createElement('span');x.textContent=a;var y=document.createElement('b');y.textContent=b;d.appendChild(x);d.appendChild(y);return d;}
+  async function check(code){
+    var o=$('out');o.textContent='';code=String(code||'').trim().toUpperCase();
+    if(!/^QCP-[A-Z0-9]{6,12}-[A-F0-9]{10}$/.test(code)){var m=document.createElement('div');m.className='card bad big';m.textContent='That does not look like a QuickCart statement code.';o.appendChild(m);return;}
+    $('go').disabled=true;$('go').textContent='Checking\u2026';
+    try{
+      var r=await fetch('/api/passport?action=verify&code='+encodeURIComponent(code)),j=await r.json(),c=document.createElement('div');c.className='card';
+      if(r.status===429){c.innerHTML='';c.textContent='Too many checks. Please wait a few minutes.';}
+      else if(j.valid&&j.passport){var P=j.passport,t=document.createElement('div');t.className='big ok';t.textContent='\u2713 Genuine statement';c.appendChild(t);
+        c.appendChild(row('Business',P.business));c.appendChild(row('Issued',new Date(P.issuedAt).toLocaleDateString('en-NG',{dateStyle:'long'})));c.appendChild(row('Sales, last '+P.periodDays+' days',N(P.revenue)+' ('+P.sales+' sales)'));c.appendChild(row('Days trading',P.activeDays+' of '+P.historyDays));c.appendChild(row('Steadiness',P.steadiness+'%'));c.appendChild(row('Paid digitally',P.digitalPct+'%'));c.appendChild(row('Trading record',P.band+' ('+P.score+'/100)'));}
+      else{var t2=document.createElement('div');t2.className='big bad';t2.textContent='\u2717 Not verified';c.appendChild(t2);var p=document.createElement('p');p.className='mut';p.textContent='No genuine statement matches this code, or it was altered. Ask the business to send it again.';c.appendChild(p);}
+      o.appendChild(c);
+    }catch(e){var c2=document.createElement('div');c2.className='card bad';c2.textContent='Could not reach QuickCart. Check your connection and try again.';o.appendChild(c2);}
+    $('go').disabled=false;$('go').textContent='Check';
+  }
+  $('f').addEventListener('submit',function(e){e.preventDefault();check($('c').value);});
+  var q=new URLSearchParams(location.search).get('code');if(q){$('c').value=q;check(q);}
+})();
+</script></body></html>
